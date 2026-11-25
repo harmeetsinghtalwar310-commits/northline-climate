@@ -1,0 +1,117 @@
+"use client";
+
+import { useCallback, useRef } from "react";
+import { siteConfig } from "@/siteConfig";
+import { RiseTitle } from "@/components/motion/RiseTitle";
+import { Button } from "@/components/ui/Button";
+import { EstimateButton } from "@/components/ui/EstimateButton";
+import { Stars } from "@/components/ui/Stars";
+import { TrustLine } from "@/components/ui/TrustLine";
+import { Icon } from "@/components/ui/Icon";
+import { HeroBackdrop } from "./HeroBackdrop";
+
+const OUT_MIN = -8;
+const OUT_MAX = 104;
+
+export function Hero() {
+  const outside = useRef<HTMLSpanElement>(null);
+  const marker = useRef<HTMLDivElement>(null);
+  const word = useRef<HTMLSpanElement>(null);
+  const last = useRef<number | null>(null);
+
+  // Called every frame by the backdrop. Writes straight to the DOM.
+  const onWarmth = useCallback((w: number) => {
+    const deg = Math.round(OUT_MIN + (OUT_MAX - OUT_MIN) * w);
+    if (marker.current) marker.current.style.left = `${w * 100}%`;
+    if (deg === last.current) return;
+    last.current = deg;
+    if (outside.current) outside.current.textContent = `${deg}°`;
+    if (word.current) {
+      word.current.textContent =
+        deg < 20 ? "Bitter cold" : deg < 45 ? "Cold" : deg < 68 ? "Cool" : deg < 80 ? "Mild" : deg < 93 ? "Hot" : "Heat wave";
+    }
+  }, []);
+
+  return (
+    <section className="on-dark relative flex min-h-[100svh] flex-col justify-end overflow-hidden bg-navy-950 pb-8 pt-[clamp(8rem,17svh,10.5rem)]">
+      <HeroBackdrop onWarmth={onWarmth} />
+
+      <div className="container-x relative">
+        <p className="intro-fade eyebrow mb-6 flex items-center gap-3 text-fg/80 md:mb-[clamp(1rem,3svh,2.25rem)]" style={{ "--d": "0.1s" } as React.CSSProperties}>
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping-slow rounded-full bg-ember-400" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-ember-400" />
+          </span>
+          Family-owned in {siteConfig.region.short} since {siteConfig.founded}
+        </p>
+
+        <RiseTitle
+          className="display-hero"
+          lines={[
+            "Perfect Comfort.",
+            { text: "Every Season.", className: "italic-accent text-duality" },
+            "Guaranteed.",
+          ]}
+        />
+
+        <div className="mt-9 grid items-end gap-9 md:mt-[clamp(1.5rem,4.5svh,3.5rem)] lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+          <div className="intro-fade" style={{ "--d": "0.55s" } as React.CSSProperties}>
+            <p className="lead max-w-xl !text-fg/80">
+              Heating and cooling done right the first time. Licensed techs, one upfront price and a real person on the
+              phone 24/7, whether it's {siteConfig.region.summer} or {siteConfig.region.winter}.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button href="/book" size="lg" magnetic glow>
+                Book Service
+              </Button>
+              <EstimateButton size="lg" className="backdrop-blur-sm" />
+            </div>
+          </div>
+
+          {/* Outside vs inside: the promise, made tangible. */}
+          <div className="intro-fade lg:justify-self-end" style={{ "--d": "0.75s" } as React.CSSProperties}>
+            <div className="w-full rounded-lg border border-line bg-navy-950/40 p-5 backdrop-blur-md lg:w-[420px]">
+              <div className="flex items-end justify-between gap-6">
+                <div>
+                  <p className="eyebrow text-muted">Outside</p>
+                  <p className="font-display mt-2 text-[3rem] leading-none tracking-[-0.04em] tabular-nums">
+                    <span ref={outside}>48°</span>
+                  </p>
+                  <p className="mt-1.5 text-sm text-muted">
+                    <span ref={word}>Cool</span>
+                  </p>
+                </div>
+                <Icon name="arrowRight" size={22} className="mb-9 shrink-0 text-muted" />
+                <div className="text-right">
+                  <p className="eyebrow text-muted">Inside</p>
+                  <p className="font-display mt-2 text-[3rem] leading-none tracking-[-0.04em]">72°</p>
+                  <p className="mt-1.5 text-sm text-muted">Always</p>
+                </div>
+              </div>
+              <div className="relative mt-6 h-[3px] rounded-full" style={{ background: "linear-gradient(90deg, var(--ice-500), var(--pearl) 50%, var(--ember-500))" }}>
+                <div ref={marker} className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-navy-950 bg-paper-50 shadow-[0_0_0_1px_rgb(255_255_255/0.5)]" style={{ left: "50%" }} />
+              </div>
+              <p className="mt-4 hidden text-xs text-muted md:block">Move your cursor across the screen to change the weather.</p>
+              <p className="mt-4 text-xs text-muted md:hidden">Whatever it's doing out there, it's 72° in here.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="intro-fade mt-9 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-5 md:mt-[clamp(1.5rem,4svh,3rem)]" style={{ "--d": "0.95s" } as React.CSSProperties}>
+          <a href={siteConfig.social.google} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-fg/80">
+            <Stars />
+            <span>
+              <strong className="font-semibold text-fg">{siteConfig.rating.value}</strong> from{" "}
+              {siteConfig.rating.count.toLocaleString("en-US")} Google reviews
+            </span>
+          </a>
+          <TrustLine className="!text-fg/80" />
+          <p className="hidden items-center gap-2 text-sm text-fg/80 xl:flex">
+            <Icon name="clock" size={16} className="text-accent" />
+            Average arrival today: <strong className="font-semibold text-fg">under {siteConfig.stats.responseMins} minutes</strong>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
