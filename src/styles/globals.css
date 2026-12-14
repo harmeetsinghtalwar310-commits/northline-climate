@@ -322,3 +322,27 @@ html[data-intro="skip"] { --intro: 0.12s; }
   background: linear-gradient(90deg, var(--ice-500), var(--pearl) 50%, var(--ember-500));
   animation: sweep-bar 0.9s var(--ease-in-out) both;
 }
+
+/* ---------- Statement section ---------- */
+.statement-big {
+  --fill: 0%;
+  font-size: clamp(16rem, 42vw, 46rem);
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--paper-100) 14%, transparent);
+  background: linear-gradient(0deg,
+      color-mix(in srgb, var(--ember-500) 30%, transparent) 0%,
+      color-mix(in srgb, var(--ice-500) 22%, transparent) var(--fill),
+      transparent var(--fill));
+  -webkit-background-clip: text;
+  background-clip: text;
+  will-change: transform;
+}
+@media (max-width: 1023px) { .statement-big { right: -12vw; top: 22%; opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .statement-big { --fill: 100%; } }
+
+/* ---------- Scroll progress ---------- */
+.scroll-progress {
+  position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 250; pointer-events: none;
+  transform-origin: left; transform: scaleX(0);
+  background: linear-gradient(90deg, var(--ice-500), var(--pearl) 50%, var(--ember-500));
+}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { siteConfig } from "@/siteConfig";
 import { RiseTitle } from "@/components/motion/RiseTitle";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +11,11 @@ import { Stars } from "@/components/ui/Stars";
 import { TrustLine } from "@/components/ui/TrustLine";
 import { Icon } from "@/components/ui/Icon";
 import { HeroBackdrop } from "./HeroBackdrop";
+import { HeroScene } from "./HeroScene";
+import { useIsoLayoutEffect } from "@/lib/hooks";
+import type { FanScene } from "@/components/three/fanScene";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const OUT_MIN = -8;
 const OUT_MAX = 104;
@@ -18,9 +25,13 @@ export function Hero() {
   const marker = useRef<HTMLDivElement>(null);
   const word = useRef<HTMLSpanElement>(null);
   const last = useRef<number | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const scene = useRef<FanScene | null>(null);
 
   // Called every frame by the backdrop. Writes straight to the DOM.
   const onWarmth = useCallback((w: number) => {
+    scene.current?.setWarmth(w);
     const deg = Math.round(OUT_MIN + (OUT_MAX - OUT_MIN) * w);
     if (marker.current) marker.current.style.left = `${w * 100}%`;
     if (deg === last.current) return;
@@ -32,11 +43,63 @@ export function Hero() {
     }
   }, []);
 
-  return (
-    <section className="on-dark relative flex min-h-[100svh] flex-col justify-end overflow-hidden bg-navy-950 pb-8 pt-[clamp(8rem,17svh,10.5rem)]">
-      <HeroBackdrop onWarmth={onWarmth} />
+  // Scroll choreography. Desktop: the hero holds while the headline lifts
+  // away and the camera flies into the fan, then releases. Phones: the same
+  // story, lighter, without pinning.
+  useIsoLayoutEffect(() => {
+    const el = section.current;
+    const body = content.current;
+    if (!el || !body) return;
+    const mm = gsap.matchMedia(el);
+    const lines = () => gsap.utils.toArray<HTMLElement>(".rise-line", el);
 
-      <div className="container-x relative">
+    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: el,
+          start: "top top",
+          end: "+=75%",
+          pin: true,
+          scrub: 0.9,
+          anticipatePin: 1,
+          onUpdate: (self) => scene.current?.setScroll(self.progress),
+        },
+      });
+      lines().forEach((line, i) => tl.to(line, { yPercent: -60 - i * 45, opacity: 0, filter: "blur(6px)", duration: 0.55 }, i * 0.05));
+      tl.to("[data-hero-eyebrow]", { y: -40, opacity: 0, duration: 0.3 }, 0);
+      tl.to("[data-hero-sub]", { y: -60, opacity: 0, duration: 0.45 }, 0);
+      tl.to("[data-hero-foot]", { y: 30, opacity: 0, duration: 0.35 }, 0);
+      tl.to("[data-hero-veil]", { opacity: 0.85, duration: 0.3 }, 0.75);
+      return () => scene.current?.setScroll(0);
+    });
+
+    mm.add("(max-width: 1023px) and (prefers-reduced-motion: no-preference)", () => {
+      gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: el,
+          start: "top top",
+          end: "bottom top",
+          scrub: 0.5,
+          onUpdate: (self) => scene.current?.setScroll(self.progress * 0.55),
+        },
+      }).to(body, { y: -80, opacity: 0.2 }, 0);
+      return () => scene.current?.setScroll(0);
+    });
+
+    return () => mm.revert();
+  }, []);
+
+  return (
+    <section ref={section} className="on-dark relative flex min-h-[100svh] flex-col justify-end overflow-hidden bg-navy-950 pb-8 pt-[clamp(8rem,17svh,10.5rem)]">
+      <HeroBackdrop onWarmth={onWarmth} />
+      <HeroScene apiRef={scene} />
+      {/* Fades the fly-through out into the next section. */}
+      <div data-hero-veil aria-hidden="true" className="pointer-events-none absolute inset-0 bg-navy-950 opacity-0" />
+
+      <div ref={content} className="container-x relative z-10">
+        <div data-hero-eyebrow>
         <p className="intro-fade eyebrow mb-6 flex items-center gap-3 text-fg/80 md:mb-[clamp(1rem,3svh,2.25rem)]" style={{ "--d": "0.1s" } as React.CSSProperties}>
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping-slow rounded-full bg-ember-400" />
@@ -44,6 +107,7 @@ export function Hero() {
           </span>
           Family-owned in {siteConfig.region.short} since {siteConfig.founded}
         </p>
+        </div>
 
         <RiseTitle
           className="display-hero"
@@ -54,7 +118,7 @@ export function Hero() {
           ]}
         />
 
-        <div className="mt-9 grid items-end gap-9 md:mt-[clamp(1.5rem,4.5svh,3.5rem)] lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+        <div data-hero-sub className="mt-9 grid items-end gap-9 md:mt-[clamp(1.5rem,4.5svh,3.5rem)] lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
           <div className="intro-fade" style={{ "--d": "0.55s" } as React.CSSProperties}>
             <p className="lead max-w-xl !text-fg/80">
               Heating and cooling done right the first time. Licensed techs, one upfront price and a real person on the
@@ -97,6 +161,7 @@ export function Hero() {
           </div>
         </div>
 
+        <div data-hero-foot>
         <div className="intro-fade mt-9 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-5 md:mt-[clamp(1.5rem,4svh,3rem)]" style={{ "--d": "0.95s" } as React.CSSProperties}>
           <a href={siteConfig.social.google} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm text-fg/80">
             <Stars />
@@ -110,6 +175,7 @@ export function Hero() {
             <Icon name="clock" size={16} className="text-accent" />
             Average arrival today: <strong className="font-semibold text-fg">under {siteConfig.stats.responseMins} minutes</strong>
           </p>
+        </div>
         </div>
       </div>
     </section>
