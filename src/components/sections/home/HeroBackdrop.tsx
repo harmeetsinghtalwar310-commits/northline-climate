@@ -70,7 +70,9 @@ const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`
 
 type P = { x: number; y: number; s: number; l: number; o: number };
 
-export function HeroBackdrop({ onWarmth }: { onWarmth?: (w: number) => void }) {
+export type Steer = { set: (w: number) => void };
+
+export function HeroBackdrop({ onWarmth, steerRef }: { onWarmth?: (w: number) => void; steerRef?: React.RefObject<Steer | null> }) {
   const wrap = useRef<HTMLDivElement>(null);
   const glCanvas = useRef<HTMLCanvasElement>(null);
   const airCanvas = useRef<HTMLCanvasElement>(null);
@@ -154,6 +156,16 @@ export function HeroBackdrop({ onWarmth }: { onWarmth?: (w: number) => void }) {
       lastPointer = performance.now();
     };
     window.addEventListener("pointermove", onMove, { passive: true });
+    // Direct control from the readout slider (used on touch screens).
+    if (steerRef) {
+      steerRef.current = {
+        set: (v: number) => {
+          target = Math.min(1, Math.max(0, v));
+          pointerActive = true;
+          lastPointer = performance.now() + 3000;
+        },
+      };
+    }
 
     let visible = true;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
@@ -242,7 +254,7 @@ export function HeroBackdrop({ onWarmth }: { onWarmth?: (w: number) => void }) {
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
     };
-  }, [onWarmth]);
+  }, [onWarmth, steerRef]);
 
   return (
     <div ref={wrap} aria-hidden="true" className="absolute inset-0 overflow-hidden">

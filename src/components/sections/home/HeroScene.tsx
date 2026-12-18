@@ -8,7 +8,14 @@ import type { FanScene } from "@/components/three/fanScene";
  * interactive, so it never delays the headline. If WebGL is unavailable the
  * canvas simply stays empty and the shader backdrop carries the hero.
  */
-export function HeroScene({ apiRef }: { apiRef: React.RefObject<FanScene | null> }) {
+export function HeroScene({
+  apiRef,
+  anchorRef,
+}: {
+  apiRef: React.RefObject<FanScene | null>;
+  /** Where the fan should sit on phones. */
+  anchorRef?: React.RefObject<HTMLElement | null>;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -27,7 +34,7 @@ export function HeroScene({ apiRef }: { apiRef: React.RefObject<FanScene | null>
         .then(({ createFanScene }) => {
           if (cancelled) return;
           try {
-            api = createFanScene(el, { reduced, mobile, skipIntro });
+            api = createFanScene(el, { reduced, mobile, skipIntro, anchor: anchorRef?.current });
             apiRef.current = api;
             setReady(true);
           } catch {
@@ -52,7 +59,7 @@ export function HeroScene({ apiRef }: { apiRef: React.RefObject<FanScene | null>
       api?.dispose();
       apiRef.current = null;
     };
-  }, [apiRef]);
+  }, [apiRef, anchorRef]);
 
   return (
     <canvas

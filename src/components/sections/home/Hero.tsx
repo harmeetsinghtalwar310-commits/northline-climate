@@ -10,7 +10,7 @@ import { EstimateButton } from "@/components/ui/EstimateButton";
 import { Stars } from "@/components/ui/Stars";
 import { TrustLine } from "@/components/ui/TrustLine";
 import { Icon } from "@/components/ui/Icon";
-import { HeroBackdrop } from "./HeroBackdrop";
+import { HeroBackdrop, type Steer } from "./HeroBackdrop";
 import { HeroScene } from "./HeroScene";
 import { useIsoLayoutEffect } from "@/lib/hooks";
 import type { FanScene } from "@/components/three/fanScene";
@@ -28,6 +28,15 @@ export function Hero() {
   const section = useRef<HTMLElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scene = useRef<FanScene | null>(null);
+  const fanSlot = useRef<HTMLDivElement>(null);
+  const steer = useRef<Steer | null>(null);
+  const track = useRef<HTMLDivElement>(null);
+
+  // Drag the readout's slider to change the weather (mainly for touch screens).
+  const steerFrom = (clientX: number) => {
+    const r = track.current?.getBoundingClientRect();
+    if (r) steer.current?.set((clientX - r.left) / r.width);
+  };
 
   // Called every frame by the backdrop. Writes straight to the DOM.
   const onWarmth = useCallback((w: number) => {
@@ -36,6 +45,8 @@ export function Hero() {
     if (marker.current) marker.current.style.left = `${w * 100}%`;
     if (deg === last.current) return;
     last.current = deg;
+    track.current?.setAttribute("aria-valuenow", String(deg));
+    track.current?.setAttribute("aria-valuetext", `${deg} degrees outside`);
     if (outside.current) outside.current.textContent = `${deg}°`;
     if (word.current) {
       word.current.textContent =
@@ -84,7 +95,7 @@ export function Hero() {
           scrub: 0.5,
           onUpdate: (self) => scene.current?.setScroll(self.progress * 0.55),
         },
-      }).to(body, { y: -80, opacity: 0.2 }, 0);
+      }).to(lines(), { opacity: 0.3, stagger: 0.05 }, 0);
       return () => scene.current?.setScroll(0);
     });
 
@@ -92,13 +103,16 @@ export function Hero() {
   }, []);
 
   return (
-    <section ref={section} className="on-dark relative flex min-h-[100svh] flex-col justify-end overflow-hidden bg-navy-950 pb-8 pt-[clamp(8rem,17svh,10.5rem)]">
-      <HeroBackdrop onWarmth={onWarmth} />
-      <HeroScene apiRef={scene} />
+    <section ref={section} className="on-dark relative flex min-h-[100svh] flex-col justify-end overflow-hidden bg-navy-950 pb-8 pt-[clamp(6.5rem,14svh,8rem)] md:pt-[clamp(8rem,17svh,10.5rem)]">
+      <HeroBackdrop onWarmth={onWarmth} steerRef={steer} />
+      <HeroScene apiRef={scene} anchorRef={fanSlot} />
       {/* Fades the fly-through out into the next section. */}
       <div data-hero-veil aria-hidden="true" className="pointer-events-none absolute inset-0 bg-navy-950 opacity-0" />
 
       <div ref={content} className="container-x relative z-10">
+        {/* Phones: a stage for the 3D fan above the headline. */}
+        <div ref={fanSlot} aria-hidden="true" className="pointer-events-none mx-auto -mb-2 h-[clamp(190px,29svh,280px)] w-full max-w-[360px] md:hidden" />
+
         <div data-hero-eyebrow>
         <p className="intro-fade eyebrow mb-6 flex items-center gap-3 text-fg/80 md:mb-[clamp(1rem,3svh,2.25rem)]" style={{ "--d": "0.1s" } as React.CSSProperties}>
           <span className="relative flex h-2 w-2">
@@ -152,11 +166,41 @@ export function Hero() {
                   <p className="mt-1.5 text-sm text-muted">Always</p>
                 </div>
               </div>
-              <div className="relative mt-6 h-[3px] rounded-full" style={{ background: "linear-gradient(90deg, var(--ice-500), var(--pearl) 50%, var(--ember-500))" }}>
-                <div ref={marker} className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-navy-950 bg-paper-50 shadow-[0_0_0_1px_rgb(255_255_255/0.5)]" style={{ left: "50%" }} />
+              <div
+                ref={track}
+                role="slider"
+                tabIndex={0}
+                aria-label="Outside weather"
+                aria-valuemin={OUT_MIN}
+                aria-valuemax={OUT_MAX}
+                aria-valuenow={48}
+                aria-valuetext="48 degrees outside"
+                className="group relative mt-6 cursor-grab touch-pan-y py-3 outline-none active:cursor-grabbing max-md:py-4"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  steerFrom(e.clientX);
+                }}
+                onPointerMove={(e) => {
+                  if (e.currentTarget.hasPointerCapture(e.pointerId)) steerFrom(e.clientX);
+                }}
+                onKeyDown={(e) => {
+                  const r = track.current?.getBoundingClientRect();
+                  const m = marker.current?.getBoundingClientRect();
+                  if (!r || !m || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+                  e.preventDefault();
+                  const now = (m.left + m.width / 2 - r.left) / r.width;
+                  steer.current?.set(now + (e.key === "ArrowRight" ? 0.12 : -0.12));
+                }}
+              >
+                <div className="relative h-[3px] rounded-full max-md:h-[5px]" style={{ background: "linear-gradient(90deg, var(--ice-500), var(--pearl) 50%, var(--ember-500))" }}>
+                  <div ref={marker} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: "50%" }}>
+                    <span aria-hidden="true" className="absolute inset-0 animate-ping-slow rounded-full bg-paper-50/40 md:hidden" />
+                    <span className="relative block h-4 w-4 rounded-full border-[3px] border-navy-950 bg-paper-50 shadow-[0_0_0_1px_rgb(255_255_255/0.5)] transition-transform group-active:scale-125 max-md:h-6 max-md:w-6 group-focus-visible:ring-2 group-focus-visible:ring-accent" />
+                  </div>
+                </div>
               </div>
               <p className="mt-4 hidden text-xs text-muted md:block">Move your cursor across the screen to change the weather.</p>
-              <p className="mt-4 text-xs text-muted md:hidden">Whatever it's doing out there, it's 72° in here.</p>
+              <p className="mt-3 text-xs text-muted md:hidden">Drag the dial to change the weather. Inside stays 72°.</p>
             </div>
           </div>
         </div>

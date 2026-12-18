@@ -22,7 +22,13 @@ export type FanScene = {
   dispose: () => void;
 };
 
-type Options = { reduced: boolean; mobile: boolean; skipIntro: boolean };
+type Options = {
+  reduced: boolean;
+  mobile: boolean;
+  skipIntro: boolean;
+  /** Optional element the fan should sit centred on (used for the phone layout). */
+  anchor?: HTMLElement | null;
+};
 
 const col = (hex: string) => new THREE.Color(hex);
 
@@ -122,7 +128,7 @@ function bladeGeometry() {
 }
 
 export function createFanScene(canvas: HTMLCanvasElement, opts: Options): FanScene {
-  const { reduced, mobile, skipIntro } = opts;
+  const { reduced, mobile, skipIntro, anchor } = opts;
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -313,6 +319,7 @@ export function createFanScene(canvas: HTMLCanvasElement, opts: Options): FanSce
   let width = 1;
   let height = 1;
   const base = { x: 0, y: 0, s: 1 };
+  let portrait = false;
   const layout = () => {
     const parent = canvas.parentElement!;
     width = parent.clientWidth || 1;
@@ -322,22 +329,38 @@ export function createFanScene(canvas: HTMLCanvasElement, opts: Options): FanSce
     camera.updateProjectionMatrix();
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 9;
     const halfW = halfH * camera.aspect;
+    camera.clearViewOffset();
+    portrait = false;
     if (camera.aspect >= 1.05) {
       // Desktop: to the right of the headline, above the readout card.
       base.s = Math.min(0.82, (halfH * 0.5) / 1.7);
       base.x = halfW * 0.56;
       base.y = halfH * 0.2;
     } else {
-      // Portrait: low and to the right, spinning behind the glass readout card.
-      base.s = Math.min(0.95, (halfW * 0.8) / 1.7);
-      base.x = halfW * 0.55;
-      base.y = -halfH * 0.68;
+      portrait = true;
+      const slot = anchor && anchor.offsetHeight > 0 ? anchor.getBoundingClientRect() : null;
+      const host = parent.getBoundingClientRect();
+      if (slot) {
+        // Keep the camera square-on to the fan (no edge distortion) and shift
+        // the projection so the fan lands centred in its slot.
+        const cx = slot.left - host.left + slot.width / 2;
+        const cy = slot.top - host.top + slot.height / 2;
+        const unitsPerPx = (halfH * 2) / height;
+        base.x = base.y = 0;
+        base.s = (Math.min(slot.width * 0.82, slot.height) * 0.44 * unitsPerPx) / 1.7;
+        camera.setViewOffset(width, height, width / 2 - cx, height / 2 - cy, width, height);
+      } else {
+        base.s = Math.min(0.95, (halfW * 0.8) / 1.7);
+        base.x = halfW * 0.55;
+        base.y = -halfH * 0.68;
+      }
     }
-    pMat.uniforms.uSize.value = (mobile ? 22 : 24) * renderer.getPixelRatio() * (height / 900);
+    pMat.uniforms.uSize.value = (mobile ? 22 : 24) * renderer.getPixelRatio() * (portrait ? 0.9 : height / 900);
   };
   layout();
   const ro = new ResizeObserver(layout);
   ro.observe(canvas.parentElement!);
+  if (anchor) ro.observe(anchor);
 
   // ---------- State ----------
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
@@ -376,10 +399,17 @@ export function createFanScene(canvas: HTMLCanvasElement, opts: Options): FanSce
     unit.rotation.z = (1 - intro) * 0.25;
     const s = base.s * (0.86 + 0.14 * intro);
     root.scale.setScalar(s);
-    root.position.set(THREE.MathUtils.lerp(base.x, 0, sp), THREE.MathUtils.lerp(base.y, 0, sp) - (1 - intro) * 0.4, 0);
-    // Fly the camera into the fan.
-    camera.position.z = THREE.MathUtils.lerp(9, 3.1, Math.pow(sp, 1.3));
-    camera.lookAt(root.position.x * 0.3, root.position.y * 0.3, 0);
+    if (portrait) {
+      // Phones: the fan stays in its slot and spins up / turns face-on as you scroll.
+      root.position.set(base.x, base.y - (1 - intro) * 0.3, 0);
+      camera.position.set(base.x, base.y, THREE.MathUtils.lerp(9, 7.4, sp));
+      camera.lookAt(base.x, base.y, 0);
+    } else {
+      root.position.set(THREE.MathUtils.lerp(base.x, 0, sp), THREE.MathUtils.lerp(base.y, 0, sp) - (1 - intro) * 0.4, 0);
+      // Fly the camera into the fan.
+      camera.position.set(0, 0, THREE.MathUtils.lerp(9, 3.1, Math.pow(sp, 1.3)));
+      camera.lookAt(root.position.x * 0.3, root.position.y * 0.3, 0);
+    }
 
     // Weather colours
     tmp.copy(ICE).lerp(EMBER, warmth);
@@ -388,7 +418,7 @@ export function createFanScene(canvas: HTMLCanvasElement, opts: Options): FanSce
     pMat.uniforms.uOut.value.copy(PEARL).lerp(warmth > 0.5 ? ICE : EMBER, Math.abs(warmth - 0.5) * 1.3);
     pMat.uniforms.uTime.value = time;
     pMat.uniforms.uFlow.value = flow;
-    pMat.uniforms.uOpacity.value = intro * 0.8;
+    pMat.uniforms.uOpacity.value = intro * (portrait ? 0.6 : 0.8);
     ringMat.uniforms.uTime.value = time;
     ringMat.uniforms.uOpacity.value = reduced ? 1 : smooth((time - introDelay - 0.6) / 1.2);
     haloMat.color.copy(ICE_DEEP).lerp(EMBER, warmth * 0.85);
