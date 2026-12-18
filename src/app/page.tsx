@@ -1,6 +1,7 @@
 import { faqs } from "@/content/site-content";
 import { Hero } from "@/components/sections/home/Hero";
 import { TrustBar } from "@/components/sections/home/TrustBar";
+import { Statement } from "@/components/sections/home/Statement";
 import { ServicesOverview } from "@/components/sections/home/ServicesOverview";
 import { ThermostatSection } from "@/components/sections/home/ThermostatSection";
 import { WhyUs } from "@/components/sections/home/WhyUs";
@@ -17,6 +18,7 @@ export default function HomePage() {
     <>
       <Hero />
       <TrustBar />
+      <Statement />
       <ServicesOverview />
       <ThermostatSection />
       <WhyUs />
