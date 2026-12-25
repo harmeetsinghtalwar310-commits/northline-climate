@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
 import { siteConfig } from "@/siteConfig";
+import { ogSize } from "@/lib/og-size";
 import { tokens } from "@/design-tokens";
 
-export const ogSize = { width: 1200, height: 630 };
+export { ogSize };
 
 /** Shared Open Graph card: navy field, cool and warm glows, big headline. */
 export function ogImage({ eyebrow, title }: { eyebrow: string; title: string }) {
@@ -38,7 +39,7 @@ export function ogImage({ eyebrow, title }: { eyebrow: string; title: string }) 
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "Arial, sans-serif", fontSize: 26 }}>
           <div style={{ display: "flex", color: `${c.paper[100]}cc` }}>
-            {`${siteConfig.rating.value} stars on Google · Licensed & insured · 24/7`}
+            {siteConfig.demo ? "Demo site for a fictional business" : `${siteConfig.rating.value} stars on Google · Licensed & insured · 24/7`}
           </div>
           <div style={{ display: "flex", fontWeight: 700 }}>{siteConfig.phone.display}</div>
         </div>

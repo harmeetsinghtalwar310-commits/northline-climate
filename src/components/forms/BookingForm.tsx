@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { siteConfig } from "@/siteConfig";
 import { bookingServices, homeTypes, systemAges, timeWindows, urgencyOptions } from "@/content/site-content";
+import { DemoResult, SendError } from "@/components/forms/FormNotices";
+import { Honeypot } from "@/components/forms/Honeypot";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -261,7 +263,7 @@ export function BookingForm() {
                 <Pills label="System age" hint="Optional" options={systemAges} value={data.systemAge} onChange={(v) => set("systemAge", v)} />
                 <div className="grid gap-5 sm:grid-cols-[160px_1fr]">
                   <Field label="ZIP code" inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder="80211" value={data.zip} onChange={(e) => set("zip", e.target.value.replace(/\D/g, ""))} error={errors.zip} />
-                  <Field label="Anything we should know?" hint="Optional" placeholder="Gate code, pets, what you're hearing…" value={data.notes} onChange={(e) => set("notes", e.target.value)} />
+                  <Field label="Anything we should know?" hint="Optional" placeholder="Gate code, pets, what you're hearing…" value={data.notes} onChange={(e) => set("notes", e.target.value)} maxLength={1000} />
                 </div>
               </div>
             )}
@@ -302,20 +304,15 @@ export function BookingForm() {
 
             {step === 4 && (
               <div className="mt-8 grid gap-5 sm:grid-cols-2">
-                <Field label="Full name" autoComplete="name" placeholder="Alex Johnson" value={data.name} onChange={(e) => set("name", e.target.value)} error={errors.name} required />
+                <Field label="Full name" autoComplete="name" placeholder="Alex Johnson" value={data.name} onChange={(e) => set("name", e.target.value)} error={errors.name} maxLength={100} required />
                 <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" placeholder="(303) 555-0100" value={data.phone} onChange={(e) => set("phone", formatPhone(e.target.value))} error={errors.phone} required />
-                <Field label="Email" hint="Optional" type="email" autoComplete="email" placeholder="you@example.com" value={data.email} onChange={(e) => set("email", e.target.value)} error={errors.email} />
-                <Field label="Street address" hint="Optional" autoComplete="street-address" placeholder="123 Maple St" value={data.address} onChange={(e) => set("address", e.target.value)} />
-                {/* Honeypot */}
-                <input type="text" name="company_website" tabIndex={-1} autoComplete="off" value={data.company_website} onChange={(e) => set("company_website", e.target.value)} className="hidden" aria-hidden="true" />
+                <Field label="Email" hint="Optional" type="email" autoComplete="email" placeholder="you@example.com" value={data.email} onChange={(e) => set("email", e.target.value)} error={errors.email} maxLength={254} />
+                <Field label="Street address" hint="Optional" autoComplete="street-address" placeholder="123 Maple St" value={data.address} onChange={(e) => set("address", e.target.value)} maxLength={200} />
+                <Honeypot value={data.company_website} onChange={(v) => set("company_website", v)} />
                 <p className="text-xs leading-relaxed text-muted sm:col-span-2">
-                  By requesting service you agree to receive calls and texts about your appointment. We never sell or share your information.
+                  By requesting service you agree to receive calls and texts about your appointment. We never sell your information.
                 </p>
-                {status === "error" && (
-                  <p role="alert" className="rounded-lg bg-ember-500/10 p-4 text-sm font-medium text-ember-700 sm:col-span-2">
-                    Something went wrong sending your request. Please try again or call {siteConfig.phone.display}.
-                  </p>
-                )}
+                {status === "error" && <SendError className="sm:col-span-2" />}
               </div>
             )}
           </motion.div>
@@ -414,12 +411,13 @@ function Success({ name, emergency, summary }: { name: string; emergency: boolea
         ))}
       </div>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.9 }}>
-        <h2 className="display-lg mt-10">You're on the schedule{first ? `, ${first}` : ""}.</h2>
+        <h2 className="display-lg mt-10">Request received{first ? `, ${first}` : ""}.</h2>
         <p className="lead mx-auto mt-5 max-w-lg">
           {emergency
             ? "A dispatcher will call you within 10 minutes to send a technician your way."
-            : "We'll text you a confirmation in a few minutes, and again with your technician's photo when they're on the way."}
+            : "We'll call or text to confirm your time."}
         </p>
+        <DemoResult className="mx-auto mt-4 max-w-lg" />
         <dl className="mx-auto mt-10 max-w-md rounded-xl border border-line text-left">
           {summary.filter((s) => s.value).map((s) => (
             <div key={s.label} className="flex items-baseline justify-between gap-6 border-b border-line px-5 py-4 last:border-0">

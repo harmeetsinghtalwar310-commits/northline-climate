@@ -30,7 +30,7 @@ export default function ReviewsPage() {
         eyebrow="Reviews"
         crumbs={[{ name: "Reviews", path: "/reviews" }]}
         title={["Don't take", { text: "our word for it.", className: "italic-accent text-duality" }]}
-        lead={`${rating.count.toLocaleString("en-US")} neighbors have rated us on Google. Here's a sample of what they said, unedited.`}
+        lead={`${rating.count.toLocaleString("en-US")} neighbors have rated us on Google. Here's a sample of what they said.`}
         aside={
           <div className="intro-fade rounded-xl border border-line bg-navy-950/40 p-7 backdrop-blur-md md:p-9" style={{ "--d": "0.5s" } as React.CSSProperties}>
             <div className="flex items-end gap-5">
@@ -65,7 +65,7 @@ export default function ReviewsPage() {
       </section>
 
       <FinalCta title={["Be our next", { text: "five-star story.", className: "italic-accent text-duality" }]} />
-      <JsonLd data={[reviewsSchema(testimonials), breadcrumbSchema([{ name: "Home", path: "/" }, { name: "Reviews", path: "/reviews" }])]} />
+      <JsonLd data={[...(siteConfig.demo ? [] : [reviewsSchema(testimonials)]), breadcrumbSchema([{ name: "Home", path: "/" }, { name: "Reviews", path: "/reviews" }])]} />
     </>
   );
 }

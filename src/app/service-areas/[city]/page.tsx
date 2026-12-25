@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
     title: `HVAC in ${c.name}, ${c.state} | AC & Furnace Repair`,
     description: `Heating and cooling service in ${c.name}, ${c.state}. About ${c.responseMins} minutes to your door, upfront pricing and 24/7 emergency repair from ${siteConfig.name}.`,
     path: `/service-areas/${c.slug}`,
+    hasOwnImage: true,
   });
 }
 

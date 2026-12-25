@@ -21,6 +21,13 @@ export type ServiceCity = {
 };
 
 export const siteConfig = {
+  /**
+   * True while the business is fictional. Shows the demo strip, keeps the site
+   * out of search engines, leaves ratings out of structured data and discards
+   * form entries. Set to false only once every detail below is real and verified.
+   */
+  demo: true as boolean,
+
   name: "Northline Climate Co.",
   shortName: "Northline",
   legalName: "Northline Climate Company, LLC",
@@ -28,7 +35,7 @@ export const siteConfig = {
   tagline: "Perfect comfort. Every season. Guaranteed.",
   description:
     "Family-owned heating and cooling for Denver-area homes and businesses. Licensed, insured, and on call 24/7 with upfront pricing and a 100% satisfaction guarantee.",
-  url: "https://northlineclimate.com",
+  url: "https://northline-climate-henna.vercel.app",
   founded: 1998,
 
   phone: {
@@ -40,7 +47,10 @@ export const siteConfig = {
     display: "Text us",
     href: "sms:+13035550142",
   },
-  email: "hello@northlineclimate.com",
+  email: "hello@northline.example",
+
+  /** Shown in the privacy policy once `demo` is off. Confirm it with the client. */
+  leadRetention: "24 months",
 
   address: {
     street: "2150 W 29th Avenue",

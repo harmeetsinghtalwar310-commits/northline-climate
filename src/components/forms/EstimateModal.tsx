@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { estimateConfig } from "@/content/site-content";
 import { siteConfig } from "@/siteConfig";
+import { DemoResult, SendError } from "@/components/forms/FormNotices";
+import { Honeypot } from "@/components/forms/Honeypot";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -25,8 +27,9 @@ export function EstimateModal() {
   const [age, setAge] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [trap, setTrap] = useState("");
   const [error, setError] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
 
   useEffect(() => {
     if (!estimateOpen) return;
@@ -58,16 +61,17 @@ export function EstimateModal() {
     if (!isPhone(phone)) return setError("Please enter a 10-digit phone number.");
     setError("");
     setStatus("sending");
-    await submitLead({
+    const ok = await submitLead({
       source: "instant-estimate",
       name,
       phone,
+      company_website: trap,
       issue: result?.i.label,
       homeSize: result?.s.label,
       systemAge: result?.a.label,
       estimate: result ? `${formatMoney(result.low)} to ${formatMoney(result.high)}` : undefined,
     });
-    setStatus("done");
+    setStatus(ok ? "done" : "error");
   };
 
   return (
@@ -106,6 +110,7 @@ export function EstimateModal() {
                 <p className="lead mx-auto mt-4 max-w-sm">
                   A comfort advisor will call you within 15 minutes during office hours to confirm your price.
                 </p>
+                <DemoResult className="mx-auto mt-4 max-w-sm" />
                 <Button onClick={ui.closeEstimate} variant="outline" icon={null} className="mt-8">
                   Close
                 </Button>
@@ -164,7 +169,8 @@ export function EstimateModal() {
                       )}
                     </div>
                     <form onSubmit={send} className="mt-6 grid gap-4 sm:grid-cols-2" noValidate>
-                      <Field label="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex" />
+                      <Field label="First name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex" maxLength={100} />
+                      <Honeypot value={trap} onChange={setTrap} />
                       <Field
                         label="Mobile number"
                         type="tel"
@@ -179,10 +185,11 @@ export function EstimateModal() {
                       <Button type="submit" size="lg" className="sm:col-span-2" disabled={status === "sending"}>
                         {status === "sending" ? "Sending…" : "Lock in my exact price"}
                       </Button>
+                      {status === "error" && <SendError className="sm:col-span-2" />}
                     </form>
                     <TrustLine className="mt-5 justify-center" />
                     <p className="mt-4 text-center text-xs text-muted">
-                      Ranges are typical for {siteConfig.region.name}. Your exact price is confirmed before any work begins.
+                      Ranges are typical for {siteConfig.region.name}. Your exact price is confirmed before any work begins. By sending your number you agree to a call about this estimate.
                     </p>
                   </div>
                 )}

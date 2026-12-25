@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { siteConfig } from "@/siteConfig";
+import { DemoResult, SendError } from "@/components/forms/FormNotices";
+import { Honeypot } from "@/components/forms/Honeypot";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -11,12 +13,31 @@ import { formatPhone, isPhone, submitLead } from "@/lib/lead";
 
 const KEY = "nl-exit-offer";
 
+// Browsers can block storage. The offer may then show again, which is harmless.
+function wasShown() {
+  try {
+    return sessionStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function rememberShown() {
+  try {
+    sessionStorage.setItem(KEY, "1");
+  } catch (err) {
+    console.warn("Could not remember that the offer was shown", err);
+  }
+}
+
 /** Desktop exit-intent offer. Shows once per session when the pointer leaves through the top of the window. */
 export function ExitIntent() {
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [trap, setTrap] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const pathname = usePathname();
   const { estimateOpen, menuOpen } = useUi();
   const blocked = estimateOpen || menuOpen || pathname === "/book";
@@ -26,15 +47,11 @@ export function ExitIntent() {
 
   useEffect(() => {
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    try {
-      if (sessionStorage.getItem(KEY)) return;
-    } catch {}
+    if (wasShown()) return;
     const armedAt = Date.now() + 6000;
     const onLeave = (e: MouseEvent) => {
       if (e.clientY > 0 || e.relatedTarget || Date.now() < armedAt || blockedRef.current) return;
-      try {
-        sessionStorage.setItem(KEY, "1");
-      } catch {}
+      rememberShown();
       setOpen(true);
       document.removeEventListener("mouseout", onLeave);
     };
@@ -46,8 +63,9 @@ export function ExitIntent() {
     e.preventDefault();
     if (!isPhone(phone)) return setError("Please enter a 10-digit phone number.");
     setError("");
-    await submitLead({ source: "exit-offer", phone, offer: siteConfig.offer.code });
-    setDone(true);
+    setStatus("sending");
+    const ok = await submitLead({ source: "exit-offer", phone, offer: siteConfig.offer.code, marketingConsent: consent, company_website: trap });
+    setStatus(ok ? "done" : "error");
   };
 
   const { offer } = siteConfig;
@@ -71,11 +89,12 @@ export function ExitIntent() {
           </p>
         </div>
         <div className="p-7 sm:p-10">
-          {done ? (
+          {status === "done" ? (
             <div>
               <p className="eyebrow text-accent">You're set</p>
               <h2 className="display-md mt-4">Your code: {offer.code}</h2>
-              <p className="lead mt-4">We've texted it to you. Mention it when you book and we'll take {`$${offer.amount}`} off.</p>
+              <p className="lead mt-4">Mention it when you book and we'll take {`$${offer.amount}`} off.</p>
+              <DemoResult className="mt-4" />
               <Button href="/book" className="mt-8" onClick={() => setOpen(false)}>
                 Book now
               </Button>
@@ -85,7 +104,7 @@ export function ExitIntent() {
               <p className="eyebrow text-accent">Before you go</p>
               <h2 className="display-md mt-4">Take {`$${offer.amount}`} off your first service.</h2>
               <p className="mt-4 text-[1rem] leading-relaxed text-muted">
-                Repairs, tune-ups, anything. We'll text you a code you can use any time in the next 90 days.
+                Repairs, tune-ups, anything. Leave your number and we'll show you a code you can use any time in the next 90 days.
               </p>
               <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
                 <Field
@@ -98,11 +117,20 @@ export function ExitIntent() {
                   placeholder="(303) 555-0100"
                   error={error}
                 />
-                <Button type="submit" size="lg" className="w-full">
-                  Text me the code
+                <Honeypot value={trap} onChange={setTrap} />
+                <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-muted">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--a)]" />
+                  <span>
+                    Optional: {siteConfig.name} may send me marketing texts at this number. Not needed to get the code or to buy anything.
+                    Message and data rates may apply. Reply STOP to opt out.
+                  </span>
+                </label>
+                <Button type="submit" size="lg" className="w-full" disabled={status === "sending"}>
+                  {status === "sending" ? "Sending…" : "Show me the code"}
                 </Button>
+                {status === "error" && <SendError />}
               </form>
-              <p className="mt-4 text-xs leading-relaxed text-muted">{offer.terms} No spam, ever.</p>
+              <p className="mt-4 text-xs leading-relaxed text-muted">{offer.terms}</p>
             </>
           )}
         </div>

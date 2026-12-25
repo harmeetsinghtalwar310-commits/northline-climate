@@ -322,3 +322,7 @@ html[data-intro="skip"] { --intro: 0.12s; }
   background: linear-gradient(90deg, var(--ice-500), var(--pearl) 50%, var(--ember-500));
   animation: sweep-bar 0.9s var(--ease-in-out) both;
 }
+
+/* Demo strip: pushes every page down by the strip's height. */
+:root { --demo-strip: 0px; }
+body.is-demo { --demo-strip: 26px; padding-top: var(--demo-strip); background: var(--navy-950); }

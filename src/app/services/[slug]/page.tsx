@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const s = getService(slug);
   if (!s) return {};
-  return pageMeta({ title: s.metaTitle, description: s.metaDescription, path: `/services/${s.slug}` });
+  return pageMeta({ title: s.metaTitle, description: s.metaDescription, path: `/services/${s.slug}`, hasOwnImage: true });
 }
 
 const modeLabel = { cool: "Cooling", warm: "Heating", both: "Heating & cooling" } as const;
@@ -68,7 +68,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       <section className="on-light grain section-y relative bg-paper-100">
         <div className="container-x">
           <SectionHeader
-            eyebrow="Why Northline"
+            eyebrow={`Why ${siteConfig.shortName}`}
             title={[`${s.name},`, { text: "the way it should be.", className: "italic-accent" }]}
           />
           <RevealGroup className="mt-14 grid gap-5 md:grid-cols-2 lg:mt-20">

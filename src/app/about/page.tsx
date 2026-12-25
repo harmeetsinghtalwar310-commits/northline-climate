@@ -39,7 +39,7 @@ export default function AboutPage() {
             <Parallax speed={0.2} className="absolute bottom-8 right-0">
               <div className="on-dark rounded-lg bg-navy-900 px-6 py-5 shadow-[0_24px_60px_-20px_rgb(5_9_20/0.6)]">
                 <p className="font-display text-[2.6rem] leading-none tracking-[-0.04em]">{siteConfig.founded}</p>
-                <p className="mt-1.5 text-xs text-muted">Founded in northwest Denver</p>
+                <p className="mt-1.5 text-xs text-muted">Founded in {siteConfig.address.city}</p>
               </div>
             </Parallax>
           </div>

@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { siteConfig } from "@/siteConfig";
 import { Button } from "@/components/ui/Button";
 import { RiseTitle } from "@/components/motion/RiseTitle";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (

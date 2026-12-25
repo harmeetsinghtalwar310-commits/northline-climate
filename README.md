@@ -13,9 +13,17 @@ npm run build      # production build
 npm start          # serve the production build
 npm run typecheck
 npm run lint
+npm test             # unit tests for the lead endpoint
+npm run test:e2e     # browser tests, after npm run build
 ```
 
 Node 20 or newer.
+
+## Demo mode
+
+Northline is a fictional business, so `demo` is `true` in `src/siteConfig.ts`. While it is on, every page carries a "Demo site" strip, search engines are told not to index the site, ratings and reviews are left out of the structured data, and form entries are checked and then discarded.
+
+For a real client, follow [docs/launch-checklist.md](docs/launch-checklist.md) and only then set it to `false`. See also [docs/brief.md](docs/brief.md) and [docs/runbook.md](docs/runbook.md).
 
 ## Rebrand it in five files
 
@@ -55,15 +63,15 @@ The logo mark is `src/components/ui/Logo.tsx` and the favicon is `src/app/icon.s
 
 ## Leads
 
-The booking form, the Instant Estimate quiz and the exit offer all post to `src/app/api/lead/route.ts`. It validates the input, drops bot submissions with a honeypot field and logs the lead.
+The booking form, the Instant Estimate quiz and the exit offer all post to `src/app/api/lead/route.ts`. The endpoint accepts only the fields and choices the forms offer, limits size and frequency, and drops bot submissions with a honeypot field. Its logs never contain what a visitor typed.
 
-To deliver leads somewhere real, set one environment variable:
+To deliver leads somewhere real, turn `demo` off and set one environment variable:
 
 ```
 LEAD_WEBHOOK_URL=https://hooks.example.com/your-endpoint
 ```
 
-Each lead is forwarded as JSON. That works out of the box with Zapier, Make, n8n, Slack incoming webhooks or a CRM webhook. For email delivery, add your provider's SDK call in the same file.
+Each lead is forwarded as JSON with a unique `leadId`. The visitor only sees a success message once the destination has accepted it. That works out of the box with Zapier, Make, n8n, Slack incoming webhooks or a CRM webhook. If `demo` is off and this is not set, the forms show an error with the phone number.
 
 ## Deploy to Vercel
 
@@ -104,7 +112,7 @@ A single store in `src/lib/temperature.ts` holds the "temperature" of the site, 
 
 - Visitors with `prefers-reduced-motion` get a still hero, no smooth scrolling, no pinned sections and instant transitions.
 - Touch devices use native scrolling and a lighter hero render loop.
-- All interactive pieces work from the keyboard, including the thermostat (arrow keys), the before/after slider, the carousel, the map and both multi-step forms. Focus is always visible and dialogs trap focus.
+- All interactive pieces work from the keyboard, including the thermostat (arrow keys), the before/after slider, the carousel, the city list beside the map and both multi-step forms. Focus is always visible and dialogs trap focus.
 - The preloader and headline reveal are pure CSS, so the largest paint is never blocked on JavaScript. Returning visitors in the same session skip the preloader.
 
 ### SEO
@@ -113,8 +121,4 @@ Unique titles and descriptions per page, generated Open Graph images, `HVACBusin
 
 ## Before going live
 
-- Replace the placeholder phone number, address, license number and review counts in `siteConfig.ts`.
-- Replace the sample testimonials, team bios and photos with real ones.
-- Review the pricing ranges in `content/services.ts` and the estimate ranges in `content/site-content.ts`.
-- Have the Privacy and Terms pages reviewed. They are sensible starting points, not legal advice.
-- Connect `LEAD_WEBHOOK_URL` and send a test booking.
+Work through [docs/launch-checklist.md](docs/launch-checklist.md).

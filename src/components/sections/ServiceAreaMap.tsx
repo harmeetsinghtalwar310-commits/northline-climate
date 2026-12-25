@@ -84,7 +84,8 @@ export function ServiceAreaMap({ activeSlug, className }: { activeSlug?: string;
 
       {/* Map */}
       <div className="on-dark relative order-1 overflow-hidden rounded-xl bg-navy-900 shadow-[0_40px_100px_-40px_rgb(5_9_20/0.6)] lg:order-2">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`Map of the ${siteConfig.region.short} area cities we serve`}>
+        {/* A pointer shortcut only. The list beside it has the same links for keyboards and screen readers. */}
+        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" aria-hidden="true">
           <defs>
             <pattern id="map-dots" width="22" height="22" patternUnits="userSpaceOnUse">
               <circle cx="1.5" cy="1.5" r="1" fill="rgb(246 243 236 / 0.07)" />
@@ -145,7 +146,7 @@ export function ServiceAreaMap({ activeSlug, className }: { activeSlug?: string;
             const on = c.slug === current;
             const flip = x > W * 0.72;
             return (
-              <a key={c.slug} href={`/service-areas/${c.slug}`} onPointerEnter={() => setHover(c.slug)} onFocus={() => setHover(c.slug)} aria-label={`${c.name}, about ${c.responseMins} minutes away`}>
+              <a key={c.slug} href={`/service-areas/${c.slug}`} tabIndex={-1} onPointerEnter={() => setHover(c.slug)}>
                 {on && <line x1={hx} y1={hy} x2={x} y2={y} stroke="var(--accent)" strokeWidth="1.2" strokeDasharray="2 5" opacity="0.8" />}
                 {on && (
                   <circle cx={x} cy={y} r="9" fill="none" stroke="var(--accent)" strokeWidth="1.5" className="animate-ping-slow" style={{ transformBox: "fill-box", transformOrigin: "center" }} />

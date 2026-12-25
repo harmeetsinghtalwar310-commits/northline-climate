@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const p = getPost(slug);
   if (!p) return {};
   return {
-    ...pageMeta({ title: p.title, description: p.excerpt, path: `/blog/${p.slug}` }),
+    ...pageMeta({ title: p.title, description: p.excerpt, path: `/blog/${p.slug}`, hasOwnImage: true }),
     openGraph: { type: "article", title: p.title, description: p.excerpt, publishedTime: p.date, authors: [p.author] },
   };
 }
