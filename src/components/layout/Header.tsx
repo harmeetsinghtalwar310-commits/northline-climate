@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { siteConfig } from "@/siteConfig";
 import { services } from "@/content/services";
+import { DemoNotice } from "@/components/layout/DemoNotice";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
@@ -55,6 +56,7 @@ export function Header() {
       </a>
 
       <header className="on-dark fixed inset-x-0 top-0 z-50">
+        <DemoNotice />
         {/* 24/7 emergency banner */}
         <div
           className={cn(

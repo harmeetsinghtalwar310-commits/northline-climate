@@ -14,7 +14,6 @@ export type Testimonial = {
   quote: string;
   /** Short pull-quote for the home carousel. */
   highlight: string;
-  video?: boolean;
 };
 
 export const testimonials: Testimonial[] = [
@@ -27,7 +26,6 @@ export const testimonials: Testimonial[] = [
     highlight: "Cold air in 40 minutes. For less than the quote.",
     quote:
       "Our AC died on a 99-degree Saturday with a newborn in the house. Marcus was at our door in 40 minutes, found a failed capacitor and had cold air running before I finished feeding the baby. The bill was less than he quoted. I didn't know that was allowed.",
-    video: true,
   },
   {
     name: "Dan & Priya K.",
@@ -58,7 +56,6 @@ export const testimonials: Testimonial[] = [
     highlight: "My 1926 bungalow finally has air conditioning.",
     quote:
       "My 1926 bungalow has radiators and no ducts, so I'd given up on central air. They put in a three-zone mini-split in one day, and you can barely see the lines outside. I slept under a blanket in July. Unreal.",
-    video: true,
   },
   {
     name: "Steve W.",
@@ -99,7 +96,6 @@ export const testimonials: Testimonial[] = [
     highlight: "First wildfire season my son hasn't needed his inhaler indoors.",
     quote:
       "They tested our air before recommending anything, which I appreciated. We added a media filter and an ERV. It's the first wildfire season my son hasn't needed his inhaler indoors. Worth every penny.",
-    video: true,
   },
   {
     name: "James O.",

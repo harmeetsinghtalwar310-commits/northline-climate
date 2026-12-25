@@ -9,11 +9,13 @@ import { cn } from "@/lib/utils";
 
 /** Sticky Call / Book / Text bar for phones. Most emergency visitors are on mobile. */
 export function MobileBar() {
-  const [show, setShow] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  // The home hero already has its own booking button on the first screen.
+  const show = scrolled || pathname !== "/";
 
   useEffect(() => {
-    const on = () => setShow(window.scrollY > 320);
+    const on = () => setScrolled(window.scrollY > 320);
     on();
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);

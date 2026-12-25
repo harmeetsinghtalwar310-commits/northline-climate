@@ -21,7 +21,7 @@ export function Logo({ className, size = 36 }: { className?: string; size?: numb
       <span className="flex flex-col leading-none">
         <span className="font-display text-[1.32rem] tracking-[-0.03em]" style={{ lineHeight: 1 }}>
           {first}
-        </span>
+        </span>{" "}
         <span className="mt-[3px] text-[0.56rem] font-semibold uppercase tracking-[0.3em] opacity-70">
           {rest.join(" ")}
         </span>

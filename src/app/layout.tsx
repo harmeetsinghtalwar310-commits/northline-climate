@@ -10,6 +10,7 @@ import { Preloader } from "@/components/layout/Preloader";
 import { Overlays } from "@/components/layout/Overlays";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { cn } from "@/lib/utils";
 import { businessSchema } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
     description: siteConfig.description,
   },
   twitter: { card: "summary_large_image" },
-  robots: { index: true, follow: true },
+  robots: { index: !siteConfig.demo, follow: !siteConfig.demo },
 };
 
 export const viewport: Viewport = {
@@ -59,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: tokensToCss() }} />
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>
-      <body className="on-dark">
+      <body className={cn("on-dark", siteConfig.demo && "is-demo")}>
         <Preloader />
         <SmoothScroll />
         <Header />

@@ -15,7 +15,7 @@ import { breadcrumbSchema, pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
   title: "HVAC Maintenance Plans | Comfort, Comfort+ & Total Care",
-  description: "Two precision tune-ups a year, priority service and up to 20% off repairs. Northline maintenance memberships from $15 a month.",
+  description: `Two precision tune-ups a year, priority service and up to 20% off repairs. ${siteConfig.shortName} maintenance memberships from $${plans[0].monthly} a month.`,
   path: "/maintenance-plans",
 });
 
@@ -115,7 +115,8 @@ export default function PlansPage() {
       <section className="on-light grain section-y relative bg-paper-50">
         <div className="container-x">
           <SectionHeader eyebrow="Compare" title={["Side by side."]} size="md" />
-          <Reveal className="mt-12 overflow-x-auto" y={30}>
+          <Reveal className="mt-12" y={30}>
+            <div className="relative overflow-x-auto" role="region" aria-label="Plan comparison" tabIndex={0}>
             <table className="w-full min-w-[640px] border-collapse text-left">
               <caption className="sr-only">Maintenance plan comparison</caption>
               <thead>
@@ -151,6 +152,7 @@ export default function PlansPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </Reveal>
         </div>
       </section>

@@ -322,3 +322,12 @@ html[data-intro="skip"] { --intro: 0.12s; }
   background: linear-gradient(90deg, var(--ice-500), var(--pearl) 50%, var(--ember-500));
   animation: sweep-bar 0.9s var(--ease-in-out) both;
 }
+
+/*
+ * Demo strip: a clear border moves each page's first section down behind it.
+ * Padding on <body> would leave the section short of the full screen, and
+ * browsers would then count its background texture as the page's main content.
+ */
+:root { --demo-strip: 0px; }
+.is-demo { --demo-strip: 26px; }
+.is-demo #main > .page-enter > section:first-child { border-top: var(--demo-strip) solid transparent; }

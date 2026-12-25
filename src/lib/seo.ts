@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/siteConfig";
 import type { Service } from "@/content/services";
 import type { Post } from "@/content/posts";
+import { ogSize } from "@/lib/og-size";
 import { images } from "@/content/images";
 
 const abs = (path = "/") => new URL(path, siteConfig.url).toString();
@@ -12,11 +13,14 @@ export function pageMeta({
   description,
   path,
   ogTitle,
+  hasOwnImage = false,
 }: {
   title: string;
   description: string;
   path: string;
   ogTitle?: string;
+  /** Set when the route has its own opengraph-image file. */
+  hasOwnImage?: boolean;
 }): Metadata {
   return {
     title,
@@ -29,6 +33,7 @@ export function pageMeta({
       siteName: siteConfig.name,
       locale: "en_US",
       type: "website",
+      ...(!hasOwnImage && { images: [{ url: "/opengraph-image", width: ogSize.width, height: ogSize.height, alt: `${siteConfig.name}: ${siteConfig.tagline}` }] }),
     },
     twitter: { card: "summary_large_image", title: ogTitle ?? title, description },
   };
@@ -69,12 +74,15 @@ export function businessSchema() {
       closes: h.closes,
     })),
     areaServed: cities.map((c) => ({ "@type": "City", name: `${c.name}, ${c.state}` })),
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: rating.value,
-      reviewCount: rating.count,
-      bestRating: 5,
-    },
+    // Search engines must never be given an invented rating.
+    ...(!siteConfig.demo && {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: rating.value,
+        reviewCount: rating.count,
+        bestRating: 5,
+      },
+    }),
     sameAs: Object.values(social),
     paymentAccepted: "Cash, Check, Credit Card, Financing",
   };

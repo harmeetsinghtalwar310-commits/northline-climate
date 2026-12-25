@@ -1,4 +1,4 @@
-/** Posts a lead to /api/lead. Returns true on success. */
+/** Posts a lead to /api/lead. Returns true only if the server accepted it. */
 export async function submitLead(payload: Record<string, unknown>): Promise<boolean> {
   try {
     const res = await fetch("/api/lead", {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { animate, useInView, useReducedMotion } from "framer-motion";
 import { EASE_OUT } from "@/design-tokens";
 
@@ -23,8 +23,10 @@ export function CountUp({
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
   const reduce = useReducedMotion();
-  const fmt = (n: number) =>
-    prefix + n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
+  const fmt = useCallback(
+    (n: number) => prefix + n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix,
+    [prefix, suffix, decimals],
+  );
 
   useEffect(() => {
     if (!inView || reduce || !ref.current) return;
@@ -37,8 +39,7 @@ export function CountUp({
       },
     });
     return () => controls.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inView, reduce, value]);
+  }, [inView, reduce, value, duration, fmt]);
 
   return (
     <span ref={ref} className={className} style={{ fontVariantNumeric: "tabular-nums" }}>
