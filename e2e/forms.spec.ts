@@ -1,8 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 const ERROR = /Something went wrong sending your request/;
 
 const failLeads = (page: Page) => page.route("**/api/lead", (route) => route.fulfill({ status: 502, json: { ok: false } }));
+
+// The endpoint allows 10 requests per visitor in 10 minutes. Each test is its own
+// visitor, or the later browsers in a run would be refused.
+test.beforeEach(({ page }) => page.setExtraHTTPHeaders({ "x-forwarded-for": randomUUID() }));
 
 async function fillBooking(page: Page, name: string) {
   const next = page.getByRole("button", { name: "Continue" });
@@ -34,18 +39,26 @@ async function fillEstimate(page: Page) {
   return dialog;
 }
 
+/** Moves the pointer out through the top of the window, then reports what the offer depends on. */
+const leaveThroughTop = (page: Page) =>
+  page.evaluate(() => {
+    document.dispatchEvent(new MouseEvent("mouseout", { clientY: -1, bubbles: true }));
+    return JSON.stringify({ hasMouse: matchMedia("(hover: hover) and (pointer: fine)").matches, alreadyShown: sessionStorage.getItem("nl-exit-offer") });
+  });
+
 async function fillOffer(page: Page) {
-  // The offer needs a mouse, which headless Safari on Linux says it does not have.
+  // The offer is for visitors with a mouse. Say there is one, whatever the test machine reports.
   await page.addInitScript(() => {
     const original = window.matchMedia.bind(window);
     window.matchMedia = (query) => original(query.includes("pointer: fine") ? "all" : query);
   });
-  await page.clock.install();
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  await page.clock.fastForward(7000);
-  await page.evaluate(() => document.dispatchEvent(new MouseEvent("mouseout", { clientY: -1, bubbles: true })));
   const dialog = page.getByRole("dialog");
+  // The offer ignores the pointer for its first 6 seconds, so keep leaving until it opens.
+  await expect(async () => {
+    const state = await leaveThroughTop(page);
+    await expect(dialog, state).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 20_000 });
   await expect(dialog.getByRole("checkbox")).not.toBeChecked();
   await dialog.getByLabel("Mobile number").fill("3035550100");
   await dialog.getByRole("button", { name: "Show me the code" }).click();
