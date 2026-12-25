@@ -67,6 +67,8 @@ async function openOffer(page: Page) {
     const state = await leaveThroughTop(page);
     await expect(dialog, state).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 20_000 });
+  // Focus moves inside just after the dialog appears. Keys pressed before that are missed.
+  await expect(dialog.getByRole("button", { name: "Close dialog" })).toBeFocused();
   return dialog;
 }
 
