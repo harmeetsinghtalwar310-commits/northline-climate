@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -37,6 +37,12 @@ export function useScrollLock(locked: boolean) {
 
 /** Closes on Escape and traps Tab focus inside `ref` while active. */
 export function useDialog(ref: React.RefObject<HTMLElement | null>, open: boolean, onClose: () => void) {
+  // Kept in a ref so a new callback on re-render does not restart the effect and move focus mid-typing.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
     const el = ref.current;
@@ -49,7 +55,7 @@ export function useDialog(ref: React.RefObject<HTMLElement | null>, open: boolea
       ).filter((n) => n.offsetParent !== null);
     const t = window.setTimeout(() => focusables()[0]?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
       if (e.key !== "Tab") return;
       const f = focusables();
       if (!f.length) return;
@@ -69,5 +75,5 @@ export function useDialog(ref: React.RefObject<HTMLElement | null>, open: boolea
       document.removeEventListener("keydown", onKey);
       previouslyFocused?.focus?.();
     };
-  }, [open, onClose, ref]);
+  }, [open, ref]);
 }

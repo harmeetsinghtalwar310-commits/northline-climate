@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const ERROR = /Something went wrong sending your request/;
 
@@ -29,12 +29,20 @@ async function fillBooking(page: Page, name: string) {
   await page.getByRole("button", { name: "Request my visit" }).click();
 }
 
+/** Types digit by digit, as a person does. Filling the field in one step hid a focus bug. */
+async function typePhone(dialog: Locator) {
+  const phone = dialog.getByLabel("Mobile number");
+  await phone.click();
+  await phone.page().keyboard.type("3035550100", { delay: 100 });
+  await expect(phone).toHaveValue("(303) 555-0100");
+}
+
 async function fillEstimate(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Instant Estimate" }).first().click();
   const dialog = page.getByRole("dialog");
   for (const choice of ["Tune-up", "Under 1,500 sq ft", "Under 5 years"]) await dialog.getByRole("button", { name: choice }).click();
-  await dialog.getByLabel("Mobile number").fill("3035550100");
+  await typePhone(dialog);
   await dialog.getByRole("button", { name: "Lock in my exact price" }).click();
   return dialog;
 }
@@ -46,7 +54,7 @@ const leaveThroughTop = (page: Page) =>
     return JSON.stringify({ hasMouse: matchMedia("(hover: hover) and (pointer: fine)").matches, alreadyShown: sessionStorage.getItem("nl-exit-offer") });
   });
 
-async function fillOffer(page: Page) {
+async function openOffer(page: Page) {
   // The offer is for visitors with a mouse. Say there is one, whatever the test machine reports.
   await page.addInitScript(() => {
     const original = window.matchMedia.bind(window);
@@ -59,8 +67,13 @@ async function fillOffer(page: Page) {
     const state = await leaveThroughTop(page);
     await expect(dialog, state).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 20_000 });
+  return dialog;
+}
+
+async function fillOffer(page: Page) {
+  const dialog = await openOffer(page);
   await expect(dialog.getByRole("checkbox")).not.toBeChecked();
-  await dialog.getByLabel("Mobile number").fill("3035550100");
+  await typePhone(dialog);
   await dialog.getByRole("button", { name: "Show me the code" }).click();
   return dialog;
 }
@@ -104,4 +117,10 @@ test("estimate says so when sending fails", async ({ page }) => {
 test("offer says so when sending fails", async ({ page }) => {
   await failLeads(page);
   await expect((await fillOffer(page)).getByText(ERROR)).toBeVisible();
+});
+
+test("offer closes with Escape", async ({ page }) => {
+  const dialog = await openOffer(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });
