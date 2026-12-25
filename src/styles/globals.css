@@ -323,6 +323,11 @@ html[data-intro="skip"] { --intro: 0.12s; }
   animation: sweep-bar 0.9s var(--ease-in-out) both;
 }
 
-/* Demo strip: pushes every page down by the strip's height. */
+/*
+ * Demo strip: a clear border moves each page's first section down behind it.
+ * Padding on <body> would leave the section short of the full screen, and
+ * browsers would then count its background texture as the page's main content.
+ */
 :root { --demo-strip: 0px; }
-body.is-demo { --demo-strip: 26px; padding-top: var(--demo-strip); background: var(--navy-950); }
+.is-demo { --demo-strip: 26px; }
+.is-demo #main > .page-enter > section:first-child { border-top: var(--demo-strip) solid transparent; }
