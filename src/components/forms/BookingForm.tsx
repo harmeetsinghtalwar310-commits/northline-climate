@@ -342,14 +342,21 @@ function Err({ msg }: { msg?: string }) {
 
 /** A big radio card. Pointer clicks auto-advance; keyboard users move on with Continue. */
 function Option({ children, selected, onSelect, onPick, name }: { children: React.ReactNode; selected: boolean; onSelect: () => void; onPick?: () => void; name: string }) {
+  // A tap lands on the label. The click it passes on to the hidden radio looks the
+  // same as a keyboard change in Safari, so only the label's own click counts.
+  const onLabelClick = (e: React.MouseEvent) => {
+    if (!(e.target instanceof HTMLInputElement)) onPick?.();
+  };
+
   return (
     <label
+      onClick={onLabelClick}
       className={cn(
         "flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-all duration-300 ease-house hover:-translate-y-0.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--a)]",
         selected ? "border-accent bg-white shadow-[0_14px_40px_-20px_var(--a)]" : "hairline bg-white hover:border-navy-900/40",
       )}
     >
-      <input type="radio" name={name} className="sr-only" checked={selected} onChange={onSelect} onClick={(e) => e.detail > 0 && onPick?.()} />
+      <input type="radio" name={name} className="sr-only" checked={selected} onChange={onSelect} />
       {children}
       <span className={cn("ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-300", selected ? "border-accent bg-accent text-accent-contrast" : "hairline text-transparent")}>
         <Icon name="check" size={12} strokeWidth={2.8} />

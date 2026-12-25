@@ -173,7 +173,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             <h2 className="display-md">More ways we help</h2>
             <TextLink href="/services">All services</TextLink>
           </div>
-          <RevealGroup className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <RevealGroup className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((r) => (
               <RevealItem key={r.slug}>
                 <ServiceCard service={r} />

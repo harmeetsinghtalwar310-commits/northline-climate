@@ -35,6 +35,11 @@ async function fillEstimate(page: Page) {
 }
 
 async function fillOffer(page: Page) {
+  // The offer needs a mouse, which headless Safari on Linux says it does not have.
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = (query) => original(query.includes("pointer: fine") ? "all" : query);
+  });
   await page.clock.install();
   await page.goto("/");
   await page.waitForLoadState("networkidle");

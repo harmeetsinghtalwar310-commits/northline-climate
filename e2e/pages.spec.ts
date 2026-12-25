@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import sitemap from "../src/app/sitemap";
 import { siteConfig } from "../src/siteConfig";
 
@@ -11,6 +11,15 @@ test.beforeEach(({ page }) =>
   page.route(/\/_next\/image/, (route) => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg"/>' })),
 );
 
+/** Empty when the page fits. Otherwise names the elements that reach past the right edge. */
+const elementsPastEdge = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth <= clientWidth) return [];
+    const past = [...document.querySelectorAll("body *")].filter((el) => el.getBoundingClientRect().right > clientWidth + 1);
+    return [`page is ${scrollWidth}px wide`, ...past.map((el) => `${el.tagName} ${el.getAttribute("class")}`)].slice(0, 12);
+  });
+
 for (const path of paths) {
   test(`${path} loads, fits, is accessible and has its metadata`, async ({ page }) => {
     const errors: string[] = [];
@@ -20,8 +29,7 @@ for (const path of paths) {
     expect((await page.goto(path))?.status()).toBe(200);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
-      const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      await expect.poll(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+      await expect.poll(() => elementsPastEdge(page), `sideways scroll at ${width}px`).toEqual([]);
     }
 
     await expect(page.locator("h1")).toHaveCount(1);

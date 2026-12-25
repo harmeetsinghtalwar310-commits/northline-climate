@@ -37,7 +37,7 @@ export default function ServicesPage() {
 
       <section className="on-light grain section-y relative bg-paper-100">
         <div className="container-x">
-          <RevealGroup className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" stagger={0.06}>
+          <RevealGroup className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" stagger={0.06}>
             {services.map((s, i) => (
               <RevealItem key={s.slug}>
                 <ServiceCard service={s} index={i} />
